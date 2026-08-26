@@ -43,8 +43,16 @@ def c(texto: str, color: str) -> str:
 
 
 def preparar_consola() -> None:
-    """En Windows la consola a veces no viene en UTF-8 y rompe los acentos."""
-    for flujo in (sys.stdout, sys.stderr):
+    """
+    En Windows la consola a veces no viene en UTF-8 y rompe los acentos.
+
+    stdin va en la lista y no es un detalle: casi todos los nichos en español
+    llevan tilde o eñe. Si no se reconfigura, el alumno escribe "barberías" y
+    al programa le llega "barberÃ­as", que acaba en el nombre del archivo y en
+    su Airtable. errors="replace" para que un carácter raro nunca aborte la
+    caza entera.
+    """
+    for flujo in (sys.stdin, sys.stdout, sys.stderr):
         try:
             flujo.reconfigure(encoding="utf-8", errors="replace")
         except Exception:
