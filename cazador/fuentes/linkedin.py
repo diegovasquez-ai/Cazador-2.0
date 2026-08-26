@@ -197,13 +197,16 @@ def diagnosticar(actor: str) -> str:
 
     if "run limit" in mensaje:
         return (
-            "Has llegado al límite de ejecuciones del plan gratuito de Apify.\n\n"
-            "   No es culpa de tus filtros: la búsqueda estaba bien. Apify limita\n"
-            "   cuántas veces al día puede lanzar un actor una cuenta gratuita.\n\n"
+            "Has agotado las ejecuciones gratuitas de este actor.\n\n"
+            "   No es culpa de tus filtros: la búsqueda estaba bien. El actor\n"
+            "   de LinkedIn permite 10 ejecuciones EN TOTAL a las cuentas\n"
+            "   gratuitas de Apify. Es un tope del desarrollador del actor.\n\n"
+            "   ESPERAR NO SIRVE: no se reinicia ni cada día ni cada mes.\n\n"
             "   Qué hacer\n"
-            "     1. Espera un rato y vuelve a intentarlo. Se reinicia solo.\n"
-            "     2. O añade saldo en https://console.apify.com/billing\n\n"
-            "   Mientras tanto, los negocios locales siguen siendo gratis:\n"
+            "     1. Pasa tu cuenta de Apify a un plan de pago:\n"
+            "        https://console.apify.com/billing\n"
+            "     2. O usa otra cuenta de Apify, con sus 10 ejecuciones.\n\n"
+            "   El otro canal sigue siendo gratis e ilimitado:\n"
             "       python cazador.py -n inmobiliarias -c Madrid"
         )
     if "max charge" in mensaje:

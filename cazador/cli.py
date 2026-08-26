@@ -656,10 +656,31 @@ def mostrar_estado() -> int:
     if entorno.clave("AIRTABLE_PAT"):
         base = entorno.clave("AIRTABLE_BASE_ID")
         print(f"  Airtable: base {base or '(sin crear)'}")
+
+        # Se le pregunta a Airtable, no al .env: el alumno puede haber borrado
+        # la tabla a mano y el .env seguiria diciendo que existe.
+        reales = None
+        if base:
+            try:
+                tablas = airtable._tablas_de(base)
+                if tablas is not None:
+                    reales = {t["name"] for t in tablas}
+            except Exception:
+                reales = None
+
         for canal, cfg in airtable.CANALES.items():
-            tiene = entorno.clave(cfg["var_tabla"])
-            print(f"    tabla {cfg['tabla']:<9} {'lista' if tiene else 'sin crear'}"
-                  + ("" if tiene else f"   ->  python cazador.py airtable crear {canal}"))
+            if reales is None:
+                existe = bool(entorno.clave(cfg["var_tabla"]))
+                nota = "" if existe else "   ->  python cazador.py airtable crear " + canal
+                print(f"    tabla {cfg['tabla']:<9} {'lista' if existe else 'sin crear'}{nota}")
+                continue
+            existe = cfg["tabla"] in reales
+            if existe:
+                print(f"    tabla {cfg['tabla']:<9} lista")
+            else:
+                aviso = "no existe" if entorno.clave(cfg["var_tabla"]) else "sin crear"
+                print(f"    tabla {cfg['tabla']:<9} {aviso}"
+                      f"   ->  python cazador.py airtable crear {canal}")
         print()
     return 0
 
