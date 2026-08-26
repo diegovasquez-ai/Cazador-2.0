@@ -11,27 +11,14 @@ Por dónde pasa y qué le añade cada etapa:
     rastrear   ->  + whatsapp, confianza, email          (entrando en su web)
     exportar   ->  + whatsapp_bonito, enlace_whatsapp, mensaje
 
-DOS TIPOS DE LEAD
-  "negocio"  tiene web y/o teléfono. Se rastrea su web a por el WhatsApp.
-             Lo devuelven las fuentes maps, osm, web y serper.
-  "persona"  tiene cargo y empresa. No se rastrea (no tiene web propia), salvo
-             que traiga la de su empresa. Lo devuelve la fuente linkedin.
-
 ¿Por qué un dict y no una dataclass? Porque rastrear hace dict(negocio) y
-exportar hace json.dumps(filas): con dicts eso sale gratis. Y porque Maps y
-LinkedIn traen campos disjuntos de verdad — una clase con 25 campos de los que
-la mitad están siempre vacíos documenta peor que esta tabla.
+exportar hace json.dumps(filas): con dicts eso sale gratis.
 """
-
-NEGOCIO = "negocio"
-PERSONA = "persona"
 
 # Todas las claves que puede tener un lead, con su valor por defecto.
 CAMPOS = {
-    # --- comunes a los dos canales ---------------------------------------
-    "tipo": NEGOCIO,
     "nombre": "",
-    "fuente": "",       # google_maps, osm, web, serper, linkedin
+    "fuente": "",       # google_maps, osm, web, serper
     "web": "",
     "email": "",
     "telefono": "",     # tal cual lo publica la fuente, sin normalizar
@@ -47,11 +34,6 @@ CAMPOS = {
     "categoria": "",
     "lat": "",
     "lng": "",
-    # --- solo LinkedIn -----------------------------------------------------
-    "cargo": "",
-    "empresa": "",
-    "linkedin_url": "",
-    "linkedin_id": "",
 }
 
 
@@ -60,7 +42,7 @@ def nuevo(**datos) -> dict:
     Un lead con todas las claves. Lo que no pases queda como "".
 
         >>> l = nuevo(nombre="Barbería Grasso", telefono="+34641556164")
-        >>> l["cargo"]        # existe aunque sea un negocio
+        >>> l["confianza"]    # existe aunque aún no se haya rastreado
         ''
     """
     lead = dict(CAMPOS)
@@ -94,7 +76,7 @@ def clave_dedup(lead: dict) -> str:
     más identificativo a menos: dos negocios distintos no comparten WhatsApp,
     pero sí pueden llamarse parecido.
     """
-    for campo in ("whatsapp", "email", "linkedin_id", "web"):
+    for campo in ("whatsapp", "email", "web"):
         valor = (lead.get(campo) or "").strip().lower()
         if valor:
             return valor

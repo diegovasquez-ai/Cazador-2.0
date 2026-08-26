@@ -104,26 +104,7 @@ Vuelve a [airtable.com/create/tokens](https://airtable.com/create/tokens), edita
 
 No es un fallo tuyo. **Airtable no permite crear bases desde la API con un token personal**, hace falta permiso de workspace.
 
-Crea una base a mano en [airtable.com](https://airtable.com) (`Create a base`, dos clics, el nombre da igual) y vuelve a lanzar `airtable crear`. Las tablas sí se crean solas dentro.
-
----
-
-## Apify: `free user run limit reached`
-
-Has agotado las ejecuciones simultáneas o el cupo del plan gratuito. Espera y reintenta, o mira tu consumo en [console.apify.com](https://console.apify.com).
-
-```bash
-python cazador.py gasto
-```
-
----
-
-## LinkedIn devuelve 0 perfiles y no da error
-
-Dos causas conocidas, las dos ya resueltas en el código, pero por si te las encuentras tocando algo:
-
-1. **El presupuesto es demasiado bajo.** El actor reserva dinero para una página entera de 25 perfiles aunque le pidas 10. Por debajo de `$0,20` devuelve cero **sin quejarse**.
-2. **El filtro es demasiado estrecho.** Cuantos más criterios cruzas (cargo + sector + ciudad + tamaño de empresa), más fácil es que no quede nadie. Quita el sector y prueba.
+Crea una base a mano en [airtable.com](https://airtable.com) (`Create a base`, dos clics, el nombre da igual) y vuelve a lanzar `airtable crear`. La tabla sí se crea sola dentro.
 
 ---
 
@@ -135,8 +116,6 @@ Dos causas conocidas, las dos ya resueltas en el código, pero por si te las enc
 | `1` | Sin resultados |
 | `2` | Problema de configuración (falta una clave, permisos) |
 | `3` | Falló un servicio externo |
-
-En scripts sin terminal interactiva, el canal LinkedIn **exige `--presupuesto`** y falla cerrado si no lo pones. Es a propósito: nada gasta dinero sin un número que hayas escrito tú.
 
 ---
 

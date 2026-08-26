@@ -16,7 +16,7 @@ import sys
 BANNER = r"""
    ___ _   ___  _   ___  ___  ___
   | __| | / __|/_\ |_  )/ _ \| _ \   EL CAZADOR 2.0
-  | _|| |_\__ / _ \ / // (_) |   /   negocios y decisores -> WhatsApp, email, Airtable
+  | _|| |_\__ / _ \ / // (_) |   /   de un nicho y una ciudad  ->  WhatsApp  ->  Airtable
   |___|____|___/_/ \_/___\___/|_|_\  """
 
 _CODIGOS = {

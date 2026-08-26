@@ -1,21 +1,11 @@
 """
 Airtable: de un CSV suelto a un CRM con seguimiento.
 
-DOS CANALES, DOS TABLAS
-Un negocio local y un director de empresa no se trabajan igual, así que no
-comparten tabla. A una barbería le mandas un audio por WhatsApp; a un CEO le
-mandas un email y antes una invitación. Meter los dos en la misma tabla obliga
-a dejar media hoja en blanco en cada fila.
-
-    Tabla "WhatsApp"    7 columnas   negocios locales
-    Tabla "LinkedIn"   11 columnas   decisores: cargo, empresa, perfil, calidad del email
-
-Las dos viven en la misma base, así que el alumno solo configura una vez. Puede
-crear una hoy y la otra dentro de un mes: `cazador airtable crear whatsapp` y
-`cazador airtable crear linkedin` son independientes y no se pisan.
-
-Son tablas cortas a propósito. El CSV se lo lleva todo; aquí solo va lo que
-te hace tomar una decisión. Ver más abajo la regla para añadir columnas.
+UNA TABLA, "WhatsApp", DE 7 COLUMNAS
+Las mismas que el autor usa en producción, con sus mismos nombres. Es corta a
+propósito: el CSV se lo lleva todo, y aquí solo va lo que te hace tomar una
+decisión mientras trabajas la lista. Ver más abajo la regla para añadir
+columnas.
 
 TODO ES IDEMPOTENTE
 Si la base ya existe se reutiliza. Si la tabla ya existe se reutiliza y solo se
@@ -43,20 +33,12 @@ BASE_POR_DEFECTO = "Cazador — Leads"
 
 # Las 8 etapas del usuario, más "No contactado" al principio: un lead recién
 # cazado no es lo mismo que uno al que escribiste y no te contestó.
-ESTADOS_WHATSAPP = [
+ESTADOS = [
     "No contactado", "No respondió", "Primer mensaje enviado", "Audio enviado",
     "Loom enviado", "Respondió", "Interesado", "Reunión agendada",
     "Cerrado / No interesado",
 ]
 
-# En frío por email el ciclo arranca distinto (invitación, secuencia), pero de
-# "Respondió" en adelante se piensa igual que en WhatsApp a propósito: así las
-# dos tablas se leen con la misma cabeza.
-ESTADOS_LINKEDIN = [
-    "No contactado", "Invitación enviada", "Primer email enviado",
-    "Seguimiento enviado", "Loom enviado", "Respondió", "Interesado",
-    "Reunión agendada", "Cerrado / No interesado",
-]
 
 
 def _sel(opciones):
@@ -86,57 +68,23 @@ def _sel(opciones):
 
 # Estas son exactamente las columnas que el autor ya usaba en producción, con
 # sus mismos nombres. No se tocan: llevan campañas reales encima y funcionan.
-CAMPOS_WHATSAPP = [
+CAMPOS = [
     ("Nombre",              "singleLineText", None),
     ("Correo",              "email",          None),
     ("WhatsApp",            "phoneNumber",    None),
     ("Sitio Web",           "url",            None),
-    ("Estado",              "singleSelect",   _sel(ESTADOS_WHATSAPP)),
+    ("Estado",              "singleSelect",   _sel(ESTADOS)),
     ("N° follow-ups",       "number",         {"precision": 0}),
     ("Próximo seguimiento", "date",           {"dateFormat": {"name": "iso"}}),
 ]
 
-# El mismo esqueleto que la de WhatsApp, más lo que solo tiene sentido aquí.
-CAMPOS_LINKEDIN = [
-    ("Nombre",              "singleLineText", None),
-    ("Cargo",               "singleLineText", None),
-    ("Empresa",             "singleLineText", None),
-    ("Perfil LinkedIn",     "url",            None),
-    ("Correo",              "email",          None),
-    # La más importante y la que casi nadie pone: mandar a un 'risky' te quema
-    # la reputación del dominio. A los 'valid' se les escribe; los 'risky' se
-    # verifican aparte antes de gastar un envío en ellos.
-    ("Calidad email",       "singleSelect",   _sel(["valid", "risky", "invalid", "sin email"])),
-    # Aquí sí van el asunto y el cuerpo, porque un email los necesita y no hay
-    # ningún enlace que los lleve, al contrario que en WhatsApp.
-    #
-    # El titular y el «sobre» del perfil NO están: la personalización tiene que
-    # acabar dentro de «Primer mensaje», no quedarse como materia prima en una
-    # columna. El titular además suele repetir el cargo o ser humo, y el perfil
-    # está a un clic. Los dos siguen en el CSV para quien quiera hilar fino.
-    ("Asunto",              "singleLineText", None),
-    ("Primer mensaje",      "multilineText",  None),
-    ("Estado",              "singleSelect",   _sel(ESTADOS_LINKEDIN)),
-    ("N° follow-ups",       "number",         {"precision": 0}),
-    ("Próximo seguimiento", "date",           {"dateFormat": {"name": "iso"}}),
-]
 
-CANALES = {
-    "whatsapp": {
-        "tabla": "WhatsApp",
-        "campos": CAMPOS_WHATSAPP,
-        "var_tabla": "AIRTABLE_TABLA_WHATSAPP",
-        "dedup": ("WhatsApp", "Correo"),
-        "titulo": "negocios locales con WhatsApp",
-    },
-    "linkedin": {
-        "tabla": "LinkedIn",
-        "campos": CAMPOS_LINKEDIN,
-        "var_tabla": "AIRTABLE_TABLA_LINKEDIN",
-        "dedup": ("Correo", "Perfil LinkedIn"),
-        "titulo": "decisores con email verificado",
-    },
-}
+TABLA = "WhatsApp"
+TITULO = "negocios locales con WhatsApp"
+VAR_TABLA = "AIRTABLE_TABLA_WHATSAPP"
+
+# Con qué decidimos que un lead ya estaba en la tabla.
+DEDUP = ("WhatsApp", "Correo")
 
 
 class ErrorAirtable(Exception):
@@ -258,7 +206,7 @@ def _crear_base(nombre: str, workspace_id: str, primera_tabla: dict) -> str:
             f"   {r.text[:200]}\n\n"
             "   Alternativa que siempre funciona: crea tú la base a mano en\n"
             "   airtable.com (2 clics), copia su id de la URL (empieza por 'app')\n"
-            "   y ejecuta:  python cazador.py airtable crear <canal> --base appXXXX"
+            "   y ejecuta:  python cazador.py airtable crear --base appXXXX"
         )
     return r.json()["id"]
 
@@ -284,30 +232,25 @@ def _workspace() -> str:
         "        trozo que empieza por 'wsp'. Ponlo en tu .env como\n"
         "        AIRTABLE_WORKSPACE_ID=wspXXXXXXXX\n"
         "     b) O crea tú la base a mano (2 clics) y pásame su id:\n"
-        "        python cazador.py airtable crear <canal> --base appXXXXXXXX"
+        "        python cazador.py airtable crear --base appXXXXXXXX"
     )
 
 
-def _definicion(canal: str) -> dict:
-    cfg = CANALES[canal]
+def _definicion() -> dict:
     campos = []
-    for nombre, tipo, opciones in cfg["campos"]:
+    for nombre, tipo, opciones in CAMPOS:
         campo = {"name": nombre, "type": tipo}
         if opciones:
             campo["options"] = opciones
         campos.append(campo)
-    return {"name": cfg["tabla"], "fields": campos}
+    return {"name": TABLA, "fields": campos}
 
 
-def asegurar(canal: str, base_id: str = "", log=print) -> tuple[str, str]:
+def asegurar(base_id: str = "", log=print) -> tuple[str, str]:
     """
-    Deja lista la base y la tabla del canal. Devuelve (base_id, tabla_id).
+    Deja lista la base y la tabla. Devuelve (base_id, tabla_id).
     Se puede llamar mil veces: no duplica nada.
     """
-    if canal not in CANALES:
-        raise ErrorAirtable(f"Canal desconocido: {canal}. Usa 'whatsapp' o 'linkedin'.")
-    cfg = CANALES[canal]
-
     info = comprobar()
     if info["faltan"]:
         raise ErrorAirtable(_explicar_permisos(info["faltan"]))
@@ -334,12 +277,12 @@ def asegurar(canal: str, base_id: str = "", log=print) -> tuple[str, str]:
                 "Tienes varias bases y no sé en cuál quieres la tabla:\n\n"
                 f"{listado}\n\n"
                 "   Dime cuál:\n"
-                f"       python cazador.py airtable crear {canal} --base <el id>"
+                "       python cazador.py airtable crear --base <el id>"
             )
         else:
             # Ninguna base a la vista. Último intento: crearla nosotros.
             try:
-                base_id = _crear_base(BASE_POR_DEFECTO, _workspace(), _definicion(canal))
+                base_id = _crear_base(BASE_POR_DEFECTO, _workspace(), _definicion())
                 log(f"  Base «{BASE_POR_DEFECTO}» creada.")
             except ErrorAirtable:
                 raise ErrorAirtable(
@@ -353,36 +296,36 @@ def asegurar(canal: str, base_id: str = "", log=print) -> tuple[str, str]:
                     "     3. En https://airtable.com/create/tokens, en «Access»,\n"
                     "        añade esa base a tu token.\n"
                     "     4. Vuelve y ejecuta:\n"
-                    f"          python cazador.py airtable crear {canal} --base appXXXXXXXXXXXX"
+                    "          python cazador.py airtable crear --base appXXXXXXXXXXXX"
                 )
         entorno.guardar({"AIRTABLE_BASE_ID": base_id})
         tablas = _tablas_de(base_id) or []
 
-    existente = next((t for t in tablas if t["name"] == cfg["tabla"]), None)
+    existente = next((t for t in tablas if t["name"] == TABLA), None)
 
     if existente is None:
-        log(f"  Creando la tabla «{cfg['tabla']}» ({cfg['titulo']})...")
-        r = _pedir("POST", f"{META}/bases/{base_id}/tables", json=_definicion(canal))
+        log(f"  Creando la tabla «{TABLA}» ({TITULO})...")
+        r = _pedir("POST", f"{META}/bases/{base_id}/tables", json=_definicion())
         if r.status_code != 200:
             raise ErrorAirtable(f"No pude crear la tabla ({r.status_code}): {r.text[:200]}")
         tabla_id = r.json()["id"]
-        log(f"  {len(cfg['campos'])} campos creados.")
+        log(f"  {len(CAMPOS)} campos creados.")
     else:
         tabla_id = existente["id"]
         tenia = {f["name"] for f in existente.get("fields", [])}
-        nuevos = [c for c in cfg["campos"] if c[0] not in tenia]
+        nuevos = [c for c in CAMPOS if c[0] not in tenia]
         for nombre, tipo, opciones in nuevos:
             campo = {"name": nombre, "type": tipo}
             if opciones:
                 campo["options"] = opciones
             _pedir("POST", f"{META}/bases/{base_id}/tables/{tabla_id}/fields", json=campo)
         if nuevos:
-            log(f"  La tabla «{cfg['tabla']}» ya existía. Le he añadido "
+            log(f"  La tabla «{TABLA}» ya existía. Le he añadido "
                 f"{len(nuevos)} campos que faltaban.")
         else:
-            log(f"  La tabla «{cfg['tabla']}» ya existía y está completa. No toco nada.")
+            log(f"  La tabla «{TABLA}» ya existía y está completa. No toco nada.")
 
-    entorno.guardar({"AIRTABLE_BASE_ID": base_id, cfg["var_tabla"]: cfg["tabla"]})
+    entorno.guardar({"AIRTABLE_BASE_ID": base_id, VAR_TABLA: TABLA})
     return base_id, tabla_id
 
 
@@ -397,40 +340,25 @@ def _texto(valor, limite: int = 0) -> str:
     return s[:limite] if limite and len(s) > limite else s
 
 
-def registro(canal: str, lead: dict) -> dict:
-    """Traduce un lead nuestro a los campos de la tabla del canal."""
-    if canal == "whatsapp":
-        campos = {
-            "Nombre": _texto(lead.get("nombre")),
-            "Correo": _texto(lead.get("email")),
-            "WhatsApp": _texto(lead.get("whatsapp")),
-            "Sitio Web": _texto(lead.get("web")),
-            "Estado": "No contactado",
-            "N° follow-ups": 0,
-        }
-    else:
-        campos = {
-            "Nombre": _texto(lead.get("nombre")),
-            "Cargo": _texto(lead.get("cargo"), 250),
-            "Empresa": _texto(lead.get("empresa"), 250),
-            "Perfil LinkedIn": _texto(lead.get("linkedin_url")),
-            "Correo": _texto(lead.get("email")),
-            "Calidad email": _texto(lead.get("email_calidad")) or "sin email",
-            "Asunto": _texto(lead.get("asunto"), 250),
-            "Primer mensaje": _texto(lead.get("mensaje")),
-            "Estado": "No contactado",
-            "N° follow-ups": 0,
-        }
+def registro(lead: dict) -> dict:
+    """Traduce un lead nuestro a los campos de la tabla."""
+    campos = {
+        "Nombre": _texto(lead.get("nombre")),
+        "Correo": _texto(lead.get("email")),
+        "WhatsApp": _texto(lead.get("whatsapp")),
+        "Sitio Web": _texto(lead.get("web")),
+        "Estado": "No contactado",
+        "N° follow-ups": 0,
+    }
     return {k: v for k, v in campos.items() if v not in (None, "")}
 
 
-def _ya_estan(base_id: str, tabla: str, canal: str) -> set:
+def _ya_estan(base_id: str, tabla: str) -> set:
     """Lee las claves de deduplicación que ya hay, sin traerse la base entera."""
-    cfg = CANALES[canal]
     vistos, offset = set(), None
     while True:
         params = {"pageSize": 100}
-        for i, campo in enumerate(cfg["dedup"]):
+        for i, campo in enumerate(DEDUP):
             params[f"fields[{i}]"] = campo
         if offset:
             params["offset"] = offset
@@ -439,7 +367,7 @@ def _ya_estan(base_id: str, tabla: str, canal: str) -> set:
             break
         datos = r.json()
         for reg in datos.get("records", []):
-            for campo in cfg["dedup"]:
+            for campo in DEDUP:
                 valor = (reg.get("fields", {}).get(campo) or "").strip().lower()
                 if valor:
                     vistos.add(valor)
@@ -449,25 +377,24 @@ def _ya_estan(base_id: str, tabla: str, canal: str) -> set:
     return vistos
 
 
-def subir(canal: str, leads: list[dict], base_id: str = "", log=print) -> dict:
+def subir(leads: list[dict], base_id: str = "", log=print) -> dict:
     """
-    Sube los leads a la tabla del canal, saltándose los que ya estaban.
+    Sube los leads, saltándose los que ya estaban.
     Devuelve {"nuevos": n, "repetidos": n, "errores": n}.
     """
-    cfg = CANALES[canal]
     base_id = base_id or entorno.clave("AIRTABLE_BASE_ID")
     if not base_id:
         raise ErrorAirtable(
             "No hay ninguna base configurada.\n"
-            f"   Ejecuta:  python cazador.py airtable crear {canal}"
+            "   Ejecuta:  python cazador.py airtable crear"
         )
-    tabla = cfg["tabla"]
+    tabla = TABLA
 
-    vistos = _ya_estan(base_id, tabla, canal)
+    vistos = _ya_estan(base_id, tabla)
     pendientes, repetidos = [], 0
     for l in leads:
-        reg = registro(canal, l)
-        claves = [(reg.get(c) or "").strip().lower() for c in cfg["dedup"]]
+        reg = registro(l)
+        claves = [(reg.get(c) or "").strip().lower() for c in DEDUP]
         claves = [c for c in claves if c]
         if any(c in vistos for c in claves):
             repetidos += 1

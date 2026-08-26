@@ -91,7 +91,6 @@ CAPACIDADES = [
     ("OpenStreetMap",  None,             "gratis, sin registro",  "completa el mapa"),
     ("Búsqueda web",   None,             "gratis, sin registro",  "los que no salen en el mapa"),
     ("Airtable",       "AIRTABLE_PAT",   "gratis",                "guardar leads con estado y seguimiento"),
-    ("LinkedIn",       "APIFY_TOKEN",    "de pago, ~$0,014/lead", "CEOs y directores con email"),
     ("Firecrawl",      "FIRECRAWL_KEY",  "gratis, 500/mes",       "rescata webs que cargan por JavaScript"),
 ]
 

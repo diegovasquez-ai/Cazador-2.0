@@ -2,6 +2,8 @@
 
 El CSV está bien para la primera caza. A la tercera ya no sabes a quién escribiste, quién te contestó ni a quién tocaba seguir hoy. Ahí entra Airtable: **gratis**, y es el salto de "tengo unos ficheros" a "tengo un CRM".
 
+Con **el token de Airtable y nada más**. No hace falta ninguna otra clave.
+
 ---
 
 ## Necesitas una base ya creada
@@ -12,7 +14,7 @@ Empieza por aquí porque es donde se atasca todo el mundo.
 
 Así que:
 
-- **Si ya tienes alguna base**, El Cazador la encuentra sola y crea sus tablas dentro. No toca nada de lo que ya hubiera.
+- **Si ya tienes alguna base**, El Cazador la encuentra sola y crea su tabla dentro. No toca nada de lo que ya hubiera.
 - **Si no tienes ninguna**, créala a mano: [airtable.com](https://airtable.com) → `Create a base`. Dos clics, el nombre da igual.
 
 ---
@@ -41,25 +43,20 @@ Te va diciendo qué hacer. Lo mismo, por si prefieres leerlo:
 
    Airtable **solo te lo enseña una vez**. Si lo pierdes, creas otro.
 
-`configurar` te pide el token sin mostrarlo por pantalla (por si grabas o compartes escritorio) y lo comprueba en el momento contra la API. Si algo falta, te dice cuál.
+`configurar` te pide el token sin mostrarlo por pantalla (por si grabas o compartes escritorio) y lo comprueba en el momento contra la API. Si algo falta, te dice qué.
 
 ---
 
-## Paso 2: la tabla del canal que vayas a usar
-
-**Son dos tablas distintas, y se crean por separado.**
+## Paso 2: la tabla
 
 ```bash
-python cazador.py airtable crear whatsapp
-python cazador.py airtable crear linkedin
+python cazador.py airtable crear
 ```
-
-Puedes crear una hoy y la otra dentro de seis meses. No dependen entre sí.
 
 ¿Tienes varias bases y quieres elegir? Dile cuál:
 
 ```bash
-python cazador.py airtable crear whatsapp --base appXXXXXXXXXXXXXX
+python cazador.py airtable crear --base appXXXXXXXXXXXXXX
 ```
 
 El `appXXXX` sale de la URL cuando abres la base en el navegador.
@@ -68,11 +65,7 @@ El `appXXXX` sale de la URL cuando abres la base en el navegador.
 
 ---
 
-## Por qué dos tablas y no una
-
-A una barbería le mandas un audio por WhatsApp. A un director general le mandas un email con asunto. **No se trabajan igual, no tienen las mismas etapas y no deben compartir columnas.** Una tabla mezclada te obliga a filtrar antes de hacer nada, cada día, para siempre.
-
-### Tabla `WhatsApp` — 7 columnas
+## Las 7 columnas
 
 | Columna | Qué es |
 |---|---|
@@ -86,31 +79,15 @@ A una barbería le mandas un audio por WhatsApp. A un director general le mandas
 
 Estados: `No contactado` → `No respondió` → `Primer mensaje enviado` → `Audio enviado` → `Loom enviado` → `Respondió` → `Interesado` → `Reunión agendada` → `Cerrado / No interesado`
 
-### Tabla `LinkedIn` — 11 columnas
-
-El mismo esqueleto, más lo que solo existe en este canal:
-
-| Columna | Qué es |
-|---|---|
-| Nombre, Correo, Estado, N° follow-ups, Próximo seguimiento | Igual que arriba |
-| **Cargo** | Director de marketing, CEO, fundadora... |
-| **Empresa** | Dónde |
-| **Perfil LinkedIn** | Link directo a su perfil |
-| **Calidad email** | `valid`, `risky`, `invalid` o `sin email` |
-| Asunto | El asunto propuesto |
-| Primer mensaje | El email ya redactado, listo para revisar |
-
-Estados: `No contactado` → `Invitación enviada` → `Primer email enviado` → `Seguimiento enviado` → `Loom enviado` → `Respondió` → `Interesado` → `Reunión agendada` → `Cerrado / No interesado`
-
-**`Calidad email` es la que más dinero te ahorra.** Un `risky` es un dominio *catch-all*: acepta cualquier dirección y luego rebota. Mandar a esos te sube la tasa de rebote y te quema la reputación del dominio, y recuperarla cuesta semanas. Escribe a los `valid`; los `risky` los verificas aparte antes de tocarlos.
-
-### Lo que NO está en Airtable, y por qué
+### Lo que NO está aquí, y por qué
 
 La regla al elegir columnas fue una sola: **se queda si cambia lo que haces a continuación.** Todo lo demás va al CSV, que se lo lleva todo.
 
-Fuera de Airtable, dentro del CSV: `confianza`, `enlace_whatsapp`, `rating`, `categoria`, `direccion`, `ciudad`, `nicho`, `telefono`, `titular`, `seguidores`, `antiguedad`.
+Fuera de Airtable, dentro del CSV: `confianza`, `enlace_whatsapp`, `rating`, `categoria`, `direccion`, `ciudad`, `nicho`, `telefono`.
 
 `confianza` y `enlace_whatsapp` duelen un poco, así que la razón concreta: sirven para decidir **a quién escribes primero** —eso lo haces una vez, con el CSV delante— no para llevarle el seguimiento durante tres semanas. Una tabla de prospección con treinta columnas acaba siendo una que no abre nadie.
+
+Si quieres alguna de vuelta, están todas en `cazador/airtable.py`, en la lista `CAMPOS`. Añadir una es una línea.
 
 ---
 
@@ -128,12 +105,7 @@ O un CSV que ya tenías:
 python cazador.py airtable subir resultados/barberias-getafe-20260826-0933.csv
 ```
 
-**No duplica.** Antes de escribir lee lo que ya hay y compara:
-
-- Canal WhatsApp: por `WhatsApp` y por `Correo`
-- Canal LinkedIn: por `Correo` y por `Perfil LinkedIn`
-
-Y te dice qué ha pasado: `9 nuevos · 11 ya estaban`. Puedes lanzar la misma caza tres veces sin ensuciar nada.
+**No duplica.** Antes de escribir lee lo que ya hay y compara por `WhatsApp` y por `Correo`. Y te dice qué ha pasado: `12 nuevos · 8 ya estaban`. Puedes lanzar la misma caza tres veces sin ensuciar nada.
 
 > **El CSV se escribe siempre antes de intentar subir.** Si Airtable falla, se cae la red o el token caducó, el trabajo ya está en disco. Un fallo en el destino nunca destruye la caza.
 
@@ -145,4 +117,10 @@ Y te dice qué ha pasado: `9 nuevos · 11 ya estaban`. Puedes lanzar la misma ca
 python cazador.py estado
 ```
 
-Te dice qué claves están puestas, en qué base estás y qué tablas existen ya.
+Te dice si el token está puesto, en qué base estás y si la tabla existe de verdad — se lo pregunta a Airtable, no al `.env`, así que si la borraste a mano te lo dice.
+
+```bash
+python cazador.py airtable probar
+```
+
+Enseña qué bases ve tu token y en cuáles puede escribir. Es lo primero que hay que mirar ante cualquier error de permisos.

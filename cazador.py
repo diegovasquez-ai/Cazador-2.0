@@ -4,7 +4,7 @@ El Cazador 2.0 — punto de entrada.
 
     python cazador.py                                   modo asistente
     python cazador.py -n "gimnasios" -c "Valencia"      negocios con WhatsApp
-    python cazador.py linkedin --cargo CEO --ciudad Madrid
+    python cazador.py airtable crear                    tu tabla en Airtable
 """
 
 import sys

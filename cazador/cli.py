@@ -1,15 +1,14 @@
 """
 La línea de comandos.
 
-Hay subcomandos (buscar, linkedin, airtable, configurar...) pero la forma
-clásica sigue funcionando: si el primer argumento no es un subcomando conocido,
-se asume `buscar`. Así `cazador.py -n barberías -c Getafe` hace lo de siempre.
+Hay subcomandos (buscar, airtable, configurar...) pero la forma clásica sigue
+funcionando: si el primer argumento no es un subcomando conocido, se asume
+`buscar`. Así `cazador.py -n barberías -c Getafe` hace lo de siempre.
 
     python cazador.py                              asistente
     python cazador.py -n barberías -c Getafe       forma clásica
     python cazador.py buscar -n x -c y --airtable  forma explícita
-    python cazador.py linkedin --cargo CEO ...     canal decisores
-    python cazador.py airtable crear whatsapp      crea la tabla del canal
+    python cazador.py airtable crear               crea la tabla en tu Airtable
 """
 
 import argparse
@@ -18,19 +17,16 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from . import airtable, coste, entorno, exclusiones, exportar, pantalla
+from . import airtable, entorno, exclusiones, exportar, pantalla
+from . import __version__
 from . import rastrear, paises
 from .fuentes import descubrir
 
-SUBCOMANDOS = ("buscar", "linkedin", "airtable", "configurar", "estado",
-               "excluir", "gasto", "ayuda")
+SUBCOMANDOS = ("buscar", "airtable", "configurar", "estado",
+               "excluir", "doctor", "ayuda")
 
 AYUDA = """
-  EL CAZADOR 2.0 — de un nicho o un cargo a leads con los que trabajar
-
-  DOS CANALES
-    WhatsApp   negocios locales, sacados de Google Maps.  Gratis.
-    LinkedIn   quien decide en la empresa, con su email.  ~$0,014 por lead.
+  EL CAZADOR 2.0 — de un nicho y una ciudad a negocios con WhatsApp
 
   LO QUE VAS A USAR
 
@@ -40,19 +36,16 @@ AYUDA = """
     python cazador.py -n "barberías" -c "Getafe"
         Negocios de un nicho y una ciudad, con su WhatsApp.
 
-    python cazador.py linkedin --cargo "director de marketing" --ciudad Madrid
-        Decisores con email verificado. Te dice lo que cuesta antes de gastar.
-
     python cazador.py configurar
-        Conecta tu Airtable y tu Apify. Valida las claves en el momento.
+        Conecta tu Airtable. Valida la clave en el momento.
 
-    python cazador.py airtable crear whatsapp
-        Te crea la base y la tabla del canal. También 'linkedin'.
+    python cazador.py airtable crear
+        Te crea la tabla «WhatsApp» dentro de tu base.
 
   Y ADEMÁS
     estado                  qué tienes activo y qué desbloquea cada clave
+    doctor                  informe pegable para pedir ayuda
     excluir <tel|email>     alguien te pidió la baja: no vuelve a salir
-    gasto                   cuánto llevas gastado en Apify este mes
     airtable subir <csv>    sube un CSV que ya tenías
 
   OPCIONES DE 'buscar'
@@ -65,15 +58,6 @@ AYUDA = """
     -m --mensaje      plantilla del primer mensaje (mensaje.txt)
     --detalle         enseña por qué descarta cada número
     --rapido          no entra en las webs (más rápido, menos aciertos)
-
-  OPCIONES DE 'linkedin'
-    --cargo           repetible, o separado por comas
-    --ciudad          --sector      inmobiliaria, marketing, software...
-    --limite          --empleados   1-10, 11-50, 51-200, 201-500...
-    --presupuesto     techo de gasto en dólares. Con 0 solo te dice el precio.
-    --sin-email       más barato, sin buscar el correo
-    --solo-buscar     lista los perfiles y para, sin enriquecer
-    --filtrar-cargo   descarta en local antes de pagar por el email
 
   Documentación completa:  docs/
 """
@@ -257,22 +241,21 @@ def cazar(ns: argparse.Namespace) -> int:
     filas = exportar.preparar(
         negocios, pais, ns.nicho, ns.ciudad,
         solo_whatsapp=not ns.todos,
-        plantilla=leer_plantilla(getattr(ns, "mensaje", "")),
-        canal="whatsapp")
+        plantilla=leer_plantilla(getattr(ns, "mensaje", "")))
 
     if getattr(ns, "confianza", ""):
         permitidas = {"alta": ("alta",), "media": ("alta", "media")}[ns.confianza]
         filas = [f for f in filas if f.get("confianza") in permitidas]
 
     destino = ns.salida or _destino(ns.nicho, ns.ciudad)
-    csv_p, json_p = exportar.escribir(filas, destino, canal="whatsapp")
+    csv_p, json_p = exportar.escribir(filas, destino)
 
     print()
     pantalla.regla()
     print(f"  CACERÍA TERMINADA{' ' * 20}{ns.nicho} · {ns.ciudad}")
     pantalla.regla()
     print()
-    print(exportar.resumen(filas, len(negocios), canal="whatsapp"))
+    print(exportar.resumen(filas, len(negocios)))
     print()
     print("  Archivos")
     print(f"    {pantalla.ruta(str(csv_p))}    ábrelo en Excel o Sheets")
@@ -280,7 +263,7 @@ def cazar(ns: argparse.Namespace) -> int:
 
     if getattr(ns, "airtable", False):
         print()
-        _a_airtable("whatsapp", filas)
+        _a_airtable(filas)
     elif entorno.clave("AIRTABLE_PAT"):
         print(f"\n  Airtable    apagado. Añade --airtable para guardarlo allí.")
     else:
@@ -330,132 +313,22 @@ def _sin_resultados(ns, pais) -> int:
     return 1
 
 
-def _a_airtable(canal: str, filas: list[dict]) -> None:
+def _a_airtable(filas: list[dict]) -> None:
     try:
-        base_id, tabla_id = airtable.asegurar(canal, log=pantalla.latido)
-        airtable.subir(canal, filas, base_id)
+        base_id, tabla_id = airtable.asegurar(log=pantalla.latido)
+        airtable.subir(filas, base_id)
         print(f"              {pantalla.ruta(airtable.url_tabla(base_id, tabla_id))}")
     except airtable.ErrorAirtable as e:
         pantalla.aviso(str(e))
         print("\n  Tus leads están a salvo en el CSV. Cuando lo arregles, súbelos con:")
         print(pantalla.c(f"      python cazador.py airtable subir <el csv de arriba>", "gris"))
-
-
-# ----------------------------------------------------------------- 'linkedin'
-
-def parsear_linkedin(argv: list[str]) -> argparse.Namespace:
-    p = argparse.ArgumentParser(
-        prog="cazador linkedin", add_help=True,
-        description="Encuentra decisores (CEOs, directores, fundadores) con su email.")
-    p.add_argument("--cargo", action="append", default=[],
-                   help="Cargo a buscar. Repetible, o separa por comas.")
-    p.add_argument("--ciudad", default="", help="Ej: 'Madrid'")
-    p.add_argument("--sector", default="", help="inmobiliaria, marketing, software...")
-    p.add_argument("--seniority", action="append", default=[],
-                   help="director, vp, cxo, propietario")
-    p.add_argument("--empleados", action="append", default=[],
-                   help="Tamaño de empresa: 1-10, 11-50, 51-200, 201-500")
-    p.add_argument("--consulta", default="", help="Texto libre de búsqueda")
-    p.add_argument("-l", "--limite", type=int, default=25, help="Cuántas personas (25)")
-    p.add_argument("--presupuesto", type=float, default=None,
-                   help="Techo de gasto en dólares. Con 0 solo te dice el precio.")
-    p.add_argument("--sin-email", action="store_true", help="No buscar el email (más barato)")
-    p.add_argument("--solo-buscar", action="store_true", help="Lista y para, sin enriquecer")
-    p.add_argument("--filtrar-cargo", default="",
-                   help="Palabras, por comas. Descarta en local antes de pagar el email.")
-    p.add_argument("--cambio-reciente", action="store_true",
-                   help="Solo quien cambió de trabajo en los últimos 90 días")
-    p.add_argument("--sin-tope", action="store_true", help="Levanta el tope de la primera vez")
-    p.add_argument("-s", "--salida", default="", help="Archivo de salida sin extensión")
-    p.add_argument("--airtable", action="store_true",
-                   help="Guarda también en tu Airtable (tabla LinkedIn)")
-    p.add_argument("-m", "--mensaje", nargs="?", const="", default="",
-                   help="Plantilla del primer email")
-    return p.parse_args(argv)
-
-
-def cazar_linkedin(ns: argparse.Namespace) -> int:
-    from .fuentes import linkedin
-
-    cargos = []
-    for c in ns.cargo:
-        cargos += [x.strip() for x in c.split(",") if x.strip()]
-    if not cargos and not ns.consulta:
-        pantalla.aviso("Dime a quién busco.\n\n"
-                       "   python cazador.py linkedin --cargo \"director de marketing\" "
-                       "--ciudad Madrid")
-        return 2
-
-    print(pantalla.BANNER)
-    print(f"\n  {', '.join(cargos) or ns.consulta} · {ns.ciudad or 'sin filtro de ciudad'}")
-
-    filtrar = [x for x in ns.filtrar_cargo.split(",") if x.strip()]
-    inicio = time.time()
-    try:
-        leads = linkedin.buscar(
-            cargos=cargos, ciudad=ns.ciudad, sector=ns.sector,
-            seniority=ns.seniority, empleados=ns.empleados,
-            limite=ns.limite, consulta=ns.consulta,
-            con_email=not ns.sin_email, filtrar_cargo=filtrar,
-            solo_buscar=ns.solo_buscar, presupuesto=ns.presupuesto,
-            cambio_reciente=ns.cambio_reciente, sin_tope=ns.sin_tope,
-            nicho=ns.sector, log=print)
-    except coste.Cancelado as e:
-        print()
-        pantalla.aviso(str(e))
-        return 0
-    except linkedin.ErrorApify as e:
-        print()
-        pantalla.aviso(str(e))
-        return 3
-
-    if not leads:
-        return 1
-
-    pais = paises.obtener("ES")
-    filas = exportar.preparar(
-        leads, pais, ns.sector, ns.ciudad,
-        plantilla=leer_plantilla(ns.mensaje), canal="linkedin",
-        requiere=() if ns.solo_buscar or ns.sin_email else ("email",))
-
-    destino = ns.salida or _destino("linkedin", ns.sector or "-".join(cargos)[:20], ns.ciudad)
-    csv_p, json_p = exportar.escribir(filas, destino, canal="linkedin")
-
-    print()
-    pantalla.regla()
-    print(f"  {len(filas)} decisores{' ' * 22}{', '.join(cargos)[:28]} · {ns.ciudad}")
-    pantalla.regla()
-    print()
-    print(exportar.resumen(filas, len(leads), canal="linkedin"))
-    print()
-    print("  Archivos")
-    print(f"    {pantalla.ruta(str(csv_p))}")
-    print(f"    {pantalla.ruta(str(json_p))}")
-
-    if ns.airtable:
-        print()
-        _a_airtable("linkedin", filas)
-
-    print(f"\n  Tiempo {time.time() - inicio:.0f}s")
-    if filas:
-        print()
-        print("  Los 3 primeros")
-        for f in filas[:3]:
-            print(f"    • {f.get('nombre','')[:24]:<24} {f.get('cargo','')[:26]:<26} "
-                  f"{f.get('empresa','')[:18]:<18} {f.get('email','')}")
-    pantalla.regla()
-    return 0
-
-
 # ----------------------------------------------------------------- 'airtable'
 
 def cazar_airtable(argv: list[str]) -> int:
     p = argparse.ArgumentParser(prog="cazador airtable", add_help=True)
     p.add_argument("accion", choices=["crear", "subir", "probar"])
     p.add_argument("objetivo", nargs="?", default="",
-                   help="Para 'crear': whatsapp o linkedin. Para 'subir': el CSV.")
-    p.add_argument("--canal", default="", choices=["", "whatsapp", "linkedin"],
-                   help="Canal al que sube un CSV (se adivina si no lo dices)")
+                   help="Para 'subir': el CSV que quieres subir.")
     p.add_argument("--base", default="", help="Usa esta base en vez de crear una")
     ns = p.parse_args(argv)
 
@@ -490,25 +363,17 @@ def cazar_airtable(argv: list[str]) -> int:
                     "   data.records:write y schema.bases:write.")
                 return 2
 
-            print("\n  Todo en orden. Ya puedes crear tus tablas:")
-            print("    python cazador.py airtable crear whatsapp")
-            print("    python cazador.py airtable crear linkedin")
+            print("\n  Todo en orden. Ya puedes crear tu tabla:")
+            print("    python cazador.py airtable crear")
             return 0
 
         if ns.accion == "crear":
-            canal = ns.objetivo or _elegir_canal()
-            if canal not in airtable.CANALES:
-                pantalla.aviso("Dime qué canal: whatsapp o linkedin.\n"
-                               "   python cazador.py airtable crear whatsapp")
-                return 2
             print()
-            base_id, tabla_id = airtable.asegurar(canal, ns.base, log=lambda s: print(s))
-            cfg = airtable.CANALES[canal]
-            print(f"\n  Tabla «{cfg['tabla']}» lista — {cfg['titulo']}")
+            base_id, tabla_id = airtable.asegurar(ns.base, log=lambda s: print(s))
+            print(f"\n  Tabla «{airtable.TABLA}» lista — {airtable.TITULO}")
             print(f"  {pantalla.ruta(airtable.url_tabla(base_id, tabla_id))}")
-            otro = "linkedin" if canal == "whatsapp" else "whatsapp"
-            print(f"\n  Cuando quieras el otro canal:")
-            print(pantalla.c(f"      python cazador.py airtable crear {otro}", "gris"))
+            print("\n  Ya puedes cazar guardando directo ahí:")
+            print(pantalla.c("      python cazador.py -n barberías -c Getafe --airtable", "gris"))
             return 0
 
         # subir
@@ -516,24 +381,13 @@ def cazar_airtable(argv: list[str]) -> int:
             pantalla.aviso("Dime qué CSV subir.\n"
                            "   python cazador.py airtable subir resultados/xxx.csv")
             return 2
-        return _subir_csv(ns.objetivo, ns.canal)
+        return _subir_csv(ns.objetivo)
 
     except airtable.ErrorAirtable as e:
         print()
         pantalla.aviso(str(e))
         return 2
-
-
-def _elegir_canal() -> str:
-    print("\n  ¿Para qué canal creo la tabla?")
-    print("    1. WhatsApp   negocios locales: confianza, rating, enlace de chat")
-    print("    2. LinkedIn   decisores: cargo, empresa, perfil, calidad del email")
-    print(pantalla.c("\n    Puedes crear el otro más adelante, no tienes que decidir ahora.", "gris"))
-    r = _preguntar("\n  >", "1")
-    return {"1": "whatsapp", "2": "linkedin"}.get(r.strip(), r.strip().lower())
-
-
-def _subir_csv(ruta: str, canal: str = "") -> int:
+def _subir_csv(ruta: str) -> int:
     import csv as _csv
     p = Path(ruta)
     if not p.exists():
@@ -544,11 +398,8 @@ def _subir_csv(ruta: str, canal: str = "") -> int:
     if not filas:
         pantalla.aviso("Ese CSV está vacío.")
         return 1
-    if not canal:
-        canal = "linkedin" if "cargo" in filas[0] or "linkedin_url" in filas[0] else "whatsapp"
-        print(f"  Parece un CSV de {canal}.")
-    base_id, tabla_id = airtable.asegurar(canal, log=lambda s: print("  " + s.strip()))
-    airtable.subir(canal, filas, base_id)
+    base_id, tabla_id = airtable.asegurar(log=lambda s: print("  " + s.strip()))
+    airtable.subir(filas, base_id)
     print(f"  {pantalla.ruta(airtable.url_tabla(base_id, tabla_id))}")
     return 0
 
@@ -557,23 +408,15 @@ def _subir_csv(ruta: str, canal: str = "") -> int:
 
 def configurar() -> int:
     print(pantalla.BANNER)
-    print("\n  ¿Qué quieres activar?\n")
-    print("    1. Airtable   guardar tus leads con estado y seguimiento    gratis")
-    print("    2. LinkedIn   encontrar CEOs y directores con email         de pago")
-    print("    3. Las dos")
-    print("    4. Nada por ahora, sigo con el CSV")
-    eleccion = _preguntar("\n  >", "1").strip()
-    if eleccion == "4":
+    print("\n  Conectar tu Airtable te deja guardar cada caza con su estado y")
+    print("  sus seguimientos, en vez de acumular CSVs sueltos. Es gratis.\n")
+    print("    1. Conectarlo ahora")
+    print("    2. Nada por ahora, sigo con el CSV")
+    if _preguntar("\n  >", "1").strip() == "2":
         print("\n  Sin problema. Google Maps sigue siendo gratis:")
         print("      python cazador.py -n barberías -c Getafe")
         return 0
-
-    if eleccion in ("1", "3"):
-        if _configurar_airtable() != 0:
-            return 2
-    if eleccion in ("2", "3"):
-        _configurar_apify()
-    return 0
+    return 0 if _configurar_airtable() == 0 else 2
 
 
 def _configurar_airtable() -> int:
@@ -615,41 +458,9 @@ def _configurar_airtable() -> int:
         return 2
 
     print("\n  Airtable configurado y comprobado.")
-    print("\n  Ahora crea la tabla del canal que vayas a usar:")
-    print("      python cazador.py airtable crear whatsapp")
-    print("      python cazador.py airtable crear linkedin")
+    print("\n  Ahora crea tu tabla:")
+    print("      python cazador.py airtable crear")
     return 0
-
-
-def _configurar_apify() -> int:
-    import getpass
-    from .fuentes import linkedin
-    print("\n  APIFY (LinkedIn) — 3 minutos\n")
-    print("   Esto es lo ÚNICO de El Cazador que cuesta dinero:")
-    print("   $0,014 por cada persona con email verificado.")
-    print("   Apify regala $5 al mes, unos 357 leads. Para empezar te sobra.\n")
-    print("   1. https://console.apify.com/sign-up   (gratis, sin tarjeta)")
-    print("   2. Tu avatar arriba a la derecha -> Settings -> API & Integrations")
-    print("   3. Copia el «Personal API token» (empieza por apify_api_)")
-    try:
-        tok = getpass.getpass("\n  Pégalo aquí (no se verá): ").strip()
-    except (EOFError, KeyboardInterrupt):
-        print("\n  Cancelado.")
-        return 1
-    if not tok:
-        return 1
-    entorno.guardar({"APIFY_TOKEN": tok})
-    queda = linkedin.saldo()
-    if queda is None:
-        pantalla.aviso("El token no responde. Revísalo en console.apify.com")
-        return 2
-    print(f"\n  Apify configurado. Te quedan ${queda:.2f} este mes "
-          f"(~{int(queda / 0.014)} leads con email).")
-    print("\n  Pruébalo sin gastar nada:")
-    print("      python cazador.py linkedin --cargo CEO --ciudad Madrid --presupuesto 0")
-    return 0
-
-
 def mostrar_estado() -> int:
     print(pantalla.BANNER)
     pantalla.tabla_estado(entorno.estado())
@@ -658,48 +469,73 @@ def mostrar_estado() -> int:
         print(f"  Airtable: base {base or '(sin crear)'}")
 
         # Se le pregunta a Airtable, no al .env: el alumno puede haber borrado
-        # la tabla a mano y el .env seguiria diciendo que existe.
-        reales = None
+        # la tabla a mano y el .env seguiría diciendo que existe.
+        existe = None
         if base:
             try:
                 tablas = airtable._tablas_de(base)
                 if tablas is not None:
-                    reales = {t["name"] for t in tablas}
+                    existe = any(t["name"] == airtable.TABLA for t in tablas)
             except Exception:
-                reales = None
+                existe = None
+        if existe is None:
+            existe = bool(entorno.clave(airtable.VAR_TABLA))
+            estado_txt = "lista" if existe else "sin crear"
+        else:
+            estado_txt = "lista" if existe else (
+                "no existe" if entorno.clave(airtable.VAR_TABLA) else "sin crear")
 
-        for canal, cfg in airtable.CANALES.items():
-            if reales is None:
-                existe = bool(entorno.clave(cfg["var_tabla"]))
-                nota = "" if existe else "   ->  python cazador.py airtable crear " + canal
-                print(f"    tabla {cfg['tabla']:<9} {'lista' if existe else 'sin crear'}{nota}")
-                continue
-            existe = cfg["tabla"] in reales
-            if existe:
-                print(f"    tabla {cfg['tabla']:<9} lista")
-            else:
-                aviso = "no existe" if entorno.clave(cfg["var_tabla"]) else "sin crear"
-                print(f"    tabla {cfg['tabla']:<9} {aviso}"
-                      f"   ->  python cazador.py airtable crear {canal}")
+        print(f"    tabla {airtable.TABLA:<9} {estado_txt}"
+              + ("" if existe else "   ->  python cazador.py airtable crear"))
         print()
     return 0
+def doctor() -> int:
+    """
+    El informe que se pega en la comunidad al pedir ayuda.
 
+    Nunca imprime el contenido de una clave, solo si está puesta y su longitud:
+    esto se pega en un chat público y la mitad de las veces se hace grabando
+    la pantalla.
+    """
+    import platform
+    print("\n  ----- INFORME DE EL CAZADOR (pega esto tal cual) -----\n")
+    print(f"  Cazador      {__version__}")
+    print(f"  Python       {sys.version.split()[0]}")
+    print(f"  Sistema      {platform.system()} {platform.release()}")
+    print(f"  Carpeta      {Path.cwd()}")
+    print(f"  Archivo .env {'sí' if entorno.ruta_env().exists() else 'NO'}"
+          f"   ({entorno.ruta_env()})")
 
-def mostrar_gasto() -> int:
-    historial = coste.resumen_gastos()
-    if not historial:
-        print("\n  No has gastado nada todavía.")
-        print("  Lo único que cuesta dinero es el canal de LinkedIn.\n")
-        return 0
-    print("\n  Gasto en Apify\n")
-    total = 0.0
-    for g in historial[-20:]:
-        print(f"    {g['fecha']:<17} {g['descripcion'][:34]:<34} "
-              f"{g['leads']:>4} leads   ${g['dolares']:.3f}")
-        total += g["dolares"]
-    print(f"\n    {'Total':<17} {'':<34} {sum(g['leads'] for g in historial):>4} leads   "
-          f"${total:.2f}")
-    print(pantalla.c("\n  Todo lo demás que has cazado ha sido gratis.\n", "gris"))
+    print("\n  Librerías")
+    for mod in ("httpx", "bs4", "lxml"):
+        try:
+            m = __import__(mod)
+            print(f"    [ok] {mod:<8} {getattr(m, '__version__', '?')}")
+        except ImportError:
+            print(f"    [!!] {mod:<8} NO INSTALADA  ->  pip install -r requirements.txt")
+
+    print("\n  Claves (solo digo si están, nunca lo que valen)")
+    for var in ("AIRTABLE_PAT", "AIRTABLE_BASE_ID", "FIRECRAWL_KEY", "SERPER_KEY"):
+        v = entorno.clave(var)
+        print(f"    {'[ok]' if v else '[  ]'} {var:<18} "
+              + (f"puesta, {len(v)} caracteres" if v else "vacía"))
+
+    print("\n  Internet")
+    print(f"    {'[ok] hay conexión' if entorno.hay_internet() else '[!!] SIN CONEXIÓN'}")
+
+    if entorno.clave("AIRTABLE_PAT"):
+        print("\n  Airtable")
+        try:
+            info = airtable.comprobar()
+            escribibles = airtable.bases_escribibles(info["bases"])
+            print(f"    [ok] token válido, usuario {info['usuario']}")
+            print(f"    ve {len(info['bases'])} base(s), puede escribir en {len(escribibles)}")
+            if info["faltan"]:
+                print(f"    [!!] le faltan permisos: {', '.join(info['faltan'])}")
+        except airtable.ErrorAirtable as e:
+            print(f"    [!!] {str(e).splitlines()[0]}")
+
+    print("\n  ------------------------------------------------------\n")
     return 0
 
 
@@ -751,14 +587,12 @@ def main(argv: list[str] | None = None) -> int:
             return mostrar_estado()
         if comando == "configurar":
             return configurar()
-        if comando == "gasto":
-            return mostrar_gasto()
+        if comando == "doctor":
+            return doctor()
         if comando == "excluir":
             return cazar_excluir(resto)
         if comando == "airtable":
             return cazar_airtable(resto)
-        if comando == "linkedin":
-            return cazar_linkedin(parsear_linkedin(resto))
 
         ns = parsear(resto)
         if not ns.nicho or not ns.ciudad:

@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from cazador import coste, exclusiones, exportar, filtros, lead, telefono
+from cazador import exclusiones, exportar, filtros, lead, telefono
 from cazador import airtable as at
 from cazador.fuentes import maps
 from cazador import cli, paises
@@ -66,8 +66,7 @@ comprobar("sin acentos", filtros.sin_acentos("Peluquerías Ñoño"), "peluqueria
 seccion("contrato del lead")
 l = lead.nuevo(nombre="Barbería X", telefono="+34641556164")
 comprobar("rellena todas las claves", set(l) == set(lead.CAMPOS), True)
-comprobar("lo no dado queda vacío", l["cargo"], "")
-comprobar("tipo por defecto es negocio", l["tipo"], lead.NEGOCIO)
+comprobar("lo no dado queda vacío", l["confianza"], "")
 a = lead.nuevo(nombre="X", rating="4.9")
 b = lead.nuevo(nombre="X", email="hola@x.es", rating="3.0")
 f = lead.fusionar(a, b)
@@ -114,16 +113,13 @@ comprobar("encuentra el enlace de contacto del menú",
 
 # ---------------------------------------------------------------- exportar
 seccion("columnas del CSV")
-comprobar("sin filas devuelve el juego completo de WhatsApp",
-          exportar.columnas([], "whatsapp"), exportar.COLUMNAS_WHATSAPP)
-comprobar("sin filas devuelve el juego completo de LinkedIn",
-          exportar.columnas([], "linkedin"), exportar.COLUMNAS_LINKEDIN)
+comprobar("sin filas devuelve el juego completo",
+          exportar.columnas([]), exportar.COLUMNAS_WHATSAPP)
+
 comprobar("las columnas vacías no se escriben",
-          exportar.columnas([{"nombre": "X", "whatsapp": "+34600"}], "whatsapp"),
+          exportar.columnas([{"nombre": "X", "whatsapp": "+34600"}]),
           ["nombre", "whatsapp"])
-comprobar("LinkedIn saca cargo y perfil",
-          exportar.columnas([{"nombre": "X", "cargo": "CEO", "linkedin_url": "u"}], "linkedin"),
-          ["nombre", "cargo", "linkedin_url"])
+
 
 # ---------------------------------------------------------------- exclusiones
 seccion("lista de exclusión")
@@ -140,66 +136,26 @@ comprobar("bloquea por dominio",
 comprobar("no bloquea a quien no está",
           exclusiones.esta_bloqueado({"whatsapp": "+34600111222"}, fuera), False)
 
-# --------------------------------------------------------------------- coste
-seccion("dinero (que nunca se gasta solo)")
-comprobar("25 con email cuestan $0,35", round(coste.estimar(25)["total"], 2), 0.35)
-comprobar("10 sin email cuestan menos",
-          coste.estimar(10, False)["total"] < coste.estimar(10, True)["total"], True)
-comprobar("el techo reserva la página entera de 25", coste.techo_busqueda(10), 0.20)
-mudo = lambda *a, **k: None
-D = {"limite": 25, "con_email": True, "coste": coste.estimar(25), "filtros": {}}
-
-
-def cancela(**kw):
-    try:
-        coste.confirmar(dict(D), log=mudo, **kw)
-        return False
-    except coste.Cancelado:
-        return True
-
-
-comprobar("sin terminal y sin presupuesto, no se gasta", cancela(terminal=False), True)
-comprobar("presupuesto por debajo del coste, no se gasta", cancela(presupuesto=0.10), True)
-comprobar("presupuesto 0 solo informa", cancela(presupuesto=0), True)
-comprobar("presupuesto suficiente deja pasar", cancela(presupuesto=1.0), False)
-comprobar("responder 'si' en minúscula cancela",
-          cancela(terminal=True, entrada=lambda _: "si"), True)
-comprobar("responder 'yes' cancela", cancela(terminal=True, entrada=lambda _: "yes"), True)
-comprobar("solo 'SI' deja pasar", cancela(terminal=True, entrada=lambda _: "SI"), False)
-
 # ------------------------------------------------------------------ airtable
-seccion("esquemas de Airtable")
-for canal, cfg in at.CANALES.items():
-    esquema = {n for n, _, _ in cfg["campos"]}
-    todo = {k: "x" for k in lead.CAMPOS}
-    todo.update({"rating": 4.5, "seguidores": 10, "contactos": 5,
-                 "email_calidad": "valid", "titular": "t", "sobre": "s",
-                 "empresa_linkedin": "u", "antiguedad": "5 mos",
-                 "enlace_whatsapp": "u", "mensaje": "m", "asunto": "a"})
-    reg = at.registro(canal, todo)
-    comprobar(f"[{canal}] todos los campos existen en el esquema",
-              set(reg) - esquema, set())
-    comprobar(f"[{canal}] los campos de dedup existen",
-              [c for c in cfg["dedup"] if c not in esquema], [])
-    opciones = {o["name"] for n, _, o in cfg["campos"] if n == "Estado"
-                for o in o["choices"]}
-    comprobar(f"[{canal}] el estado inicial es una opción válida",
-              reg["Estado"] in opciones, True)
-comprobar("WhatsApp lleva las 9 etapas", len(at.ESTADOS_WHATSAPP), 9)
-comprobar("la primera etapa es 'No contactado'", at.ESTADOS_WHATSAPP[0], "No contactado")
-comprobar("LinkedIn guarda el cargo", "Cargo" in {n for n, _, _ in at.CAMPOS_LINKEDIN}, True)
-comprobar("LinkedIn guarda el perfil",
-          "Perfil LinkedIn" in {n for n, _, _ in at.CAMPOS_LINKEDIN}, True)
-comprobar("LinkedIn guarda la empresa", "Empresa" in {n for n, _, _ in at.CAMPOS_LINKEDIN}, True)
-comprobar("las dos tablas se llaman distinto",
-          at.CANALES["whatsapp"]["tabla"] != at.CANALES["linkedin"]["tabla"], True)
+seccion("esquema de Airtable")
+esquema = {n for n, _, _ in at.CAMPOS}
+todo = {k: "x" for k in lead.CAMPOS}
+todo.update({"rating": 4.5, "enlace_whatsapp": "u", "mensaje": "m"})
+reg = at.registro(todo)
+comprobar("todos los campos existen en el esquema", set(reg) - esquema, set())
+comprobar("los campos de dedup existen",
+          [c for c in at.DEDUP if c not in esquema], [])
+opciones = {o["name"] for n, _, op in at.CAMPOS if n == "Estado"
+            for o in op["choices"]}
+comprobar("el estado inicial es una opción válida", reg["Estado"] in opciones, True)
+comprobar("lleva las 9 etapas", len(at.ESTADOS), 9)
+comprobar("la primera etapa es 'No contactado'", at.ESTADOS[0], "No contactado")
 # Guardia contra el engorde. Una tabla de prospección crece sola hasta que
 # nadie la abre. Si esto falla, relee la regla del docstring de airtable.py
 # antes de subir el número: ¿la columna nueva cambia lo que haces después?
-comprobar("la tabla de WhatsApp sigue siendo corta", len(at.CAMPOS_WHATSAPP) <= 8, True)
-comprobar("la tabla de LinkedIn sigue siendo corta", len(at.CAMPOS_LINKEDIN) <= 12, True)
-comprobar("la tabla de WhatsApp es la que ya usaba el autor",
-          [n for n, _, _ in at.CAMPOS_WHATSAPP],
+comprobar("la tabla sigue siendo corta", len(at.CAMPOS) <= 8, True)
+comprobar("la tabla es la que ya usaba el autor",
+          [n for n, _, _ in at.CAMPOS],
           ["Nombre", "Correo", "WhatsApp", "Sitio Web", "Estado",
            "N° follow-ups", "Próximo seguimiento"])
 
@@ -212,8 +168,6 @@ comprobar("el límite por defecto es 100", ns.limite, 100)
 comprobar("la fuente por defecto son todas", ns.fuente, "todas")
 comprobar("'maps' sigue siendo una fuente válida",
           cli.parsear(["-n", "x", "-c", "y", "-f", "maps"]).fuente, "maps")
-nl = cli.parsear_linkedin(["--cargo", "CEO", "--ciudad", "Madrid", "--presupuesto", "0.4"])
-comprobar("linkedin acepta cargo y presupuesto", (nl.cargo, nl.presupuesto), (["CEO"], 0.4))
 comprobar("el nombre de archivo va sin tildes",
           cli._destino("barberías", "Getafe").startswith("resultados/barberias-getafe-"), True)
 

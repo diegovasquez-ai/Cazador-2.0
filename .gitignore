@@ -14,9 +14,6 @@ resultados/
 # Quién te pidió la baja. Es tuyo y es personal.
 exclusiones.txt
 
-# Lo que llevas gastado en Apify.
-gastos.json
-
 # Python
 __pycache__/
 *.py[cod]

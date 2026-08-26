@@ -139,17 +139,17 @@ Cuatro preguntas —qué buscas, dónde, qué país, cuántos— y sale a cazar.
 
 ## Cuando quieras guardarlo en Airtable
 
-Ya cazando, el siguiente paso es dejar de tener CSVs sueltos:
+Ya cazando, el siguiente paso es dejar de tener CSVs sueltos. **Solo necesitas el token de Airtable**, ninguna otra clave:
 
 ```bash
-python cazador.py configurar
+python cazador.py configurar        # pega tu token, lo valida en el momento
+python cazador.py airtable crear    # te crea la tabla dentro de tu base
 ```
 
-Te lleva de la mano: dónde sacar el token, qué permisos marcar, y comprueba que funciona en el momento. Luego creas la tabla del canal que vayas a usar:
+A partir de ahí, cualquier caza puede ir directa a tu base:
 
 ```bash
-python cazador.py airtable crear whatsapp
-python cazador.py airtable crear linkedin
+python cazador.py -n "barberías" -c "Getafe" --airtable
 ```
 
 Detalle completo en [docs/04-airtable.md](docs/04-airtable.md).
@@ -174,4 +174,4 @@ Los cinco errores más comunes están explicados uno a uno en [docs/08-errores.m
 python pruebas.py
 ```
 
-80 comprobaciones, sin internet y sin gastar nada. Si todas dicen `ok`, tu instalación está perfecta.
+58 comprobaciones, sin internet y sin gastar nada. Si todas dicen `ok`, tu instalación está perfecta.

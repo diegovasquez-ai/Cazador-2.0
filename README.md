@@ -1,7 +1,6 @@
 # El Cazador 2.0
 
-**Le dices un nicho y una ciudad. Te devuelve los negocios con su WhatsApp.**
-**Le dices un cargo y un sector. Te devuelve a quien decide, con su email.**
+**Le dices un nicho y una ciudad. Te devuelve los negocios con su WhatsApp, y te los deja en tu Airtable.**
 
 Sin cuenta, sin tarjeta y sin API key para empezar.
 
@@ -43,35 +42,6 @@ Eso es una ejecución real, no un ejemplo inventado.
 
 ---
 
-## Los dos canales
-
-| | **WhatsApp** | **LinkedIn** |
-|---|---|---|
-| A quién llega | El **negocio**: barbería, gimnasio, clínica, inmobiliaria | La **persona que decide**: CEO, director, fundador |
-| De dónde sale | Google Maps + su propia web | Apify (buscar → filtrar → enriquecer) |
-| Qué te da | Móvil con WhatsApp y su nivel de confianza | Nombre, cargo, empresa, perfil y email verificado |
-| Coste | **0 €** | **$0,014 por lead** |
-| Cuándo usarlo | Negocio local, ticket bajo o medio | B2B, ticket alto |
-
-Los dos terminan en tu Airtable, en **dos tablas distintas**, porque a una barbería le mandas un audio y a un director un email: no se trabajan igual y no deben compartir columnas.
-
-**Tabla WhatsApp** (7 columnas) — Nombre · Correo · WhatsApp · Sitio Web · **Estado** · N° follow-ups · Próximo seguimiento
-
-**Tabla LinkedIn** (11 columnas) — Nombre · **Cargo** · **Empresa** · **Perfil LinkedIn** · Correo · **Calidad email** · Asunto · Primer mensaje · **Estado** · N° follow-ups · Próximo seguimiento
-
-Son cortas a propósito: **una columna solo se queda si cambia lo que haces a continuación.** El resto de los datos van en el CSV, que se lo lleva todo. Una tabla de prospección con treinta columnas acaba siendo una que no abre nadie.
-
-Las dos que más te van a cambiar el día:
-
-- **Estado** — tu embudo, de "No contactado" a "Reunión agendada". Es la columna sobre la que filtras cada mañana.
-- **Calidad email** — mandar a un `risky` te quema la reputación del dominio. Escribe a los `valid` y verifica los `risky` aparte.
-
-La **confianza** del WhatsApp y el enlace de chat directo van en el CSV, no en Airtable: sirven para decidir a quién escribes primero, no para llevarle el seguimiento.
-
-Cada tabla tiene sus propias etapas y se crean por separado: puedes empezar por una y añadir la otra cuando quieras.
-
----
-
 ## Empieza en 2 minutos
 
 ```bash
@@ -90,32 +60,38 @@ Ya está. No hay que registrarse en nada.
 
 ---
 
-## Los comandos que vas a usar
+## De CSV suelto a base de datos, con una sola clave
+
+El CSV está bien para la primera caza. A la tercera ya no sabes a quién escribiste, quién te contestó ni a quién tocaba seguir hoy.
+
+**Con el token de Airtable y nada más**, El Cazador te crea la tabla y te va dejando ahí cada caza, sin duplicados:
 
 ```bash
-# Negocios de tu ciudad, con su WhatsApp
-python cazador.py -n "gimnasios" -c "Valencia" -l 100 -m
+python cazador.py configurar        # pega tu token, lo valida en el momento
+python cazador.py airtable crear    # te crea la tabla dentro de tu base
 
-# Quien decide, con su email  (te dice el precio antes de gastar)
-python cazador.py linkedin --cargo "director de marketing" \
-    --sector inmobiliaria --ciudad Madrid --limite 25 --presupuesto 0.40
-
-# Conecta tu Airtable y tu Apify. Valida las claves en el momento.
-python cazador.py configurar
-
-# Crea la tabla del canal que vayas a usar
-python cazador.py airtable crear whatsapp
-python cazador.py airtable crear linkedin
-
-# ¿Tienes varias bases? Dile en cuál
-python cazador.py airtable crear whatsapp --base appXXXXXXXXXXXX
-
-# Qué tienes activo
-python cazador.py estado
-
-# Alguien te pidió la baja: no vuelve a salir en ninguna lista tuya
-python cazador.py excluir +34600000001 --motivo "pidió baja"
+python cazador.py -n "barberías" -c "Getafe" --airtable
 ```
+
+La tabla tiene **7 columnas**, ni una más:
+
+| Columna | Para qué |
+|---|---|
+| Nombre | El del negocio |
+| Correo | Si lo publica |
+| WhatsApp | El móvil, listo para escribir |
+| Sitio Web | Su web |
+| **Estado** | Tu embudo. Es sobre lo que filtras cada mañana |
+| N° follow-ups | Cuántas veces le has escrito |
+| Próximo seguimiento | Cuándo le toca |
+
+Nueve etapas, de `No contactado` a `Reunión agendada`.
+
+Es corta a propósito: **una columna solo se queda si cambia lo que haces a continuación.** El resto de los datos —confianza, rating, categoría, dirección, enlace de chat directo— van en el CSV, que se lo lleva todo. Una tabla de prospección con treinta columnas acaba siendo una que no abre nadie.
+
+**No duplica.** Puedes lanzar la misma caza tres veces y te dirá `0 nuevos · 28 ya estaban`.
+
+Detalle completo en [docs/04-airtable.md](docs/04-airtable.md).
 
 ---
 
@@ -143,11 +119,36 @@ La mayoría de los rescates son de confianza **baja**. Decir que están confirma
 
 ---
 
+## Los comandos que vas a usar
+
+```bash
+# Negocios de tu ciudad, con su WhatsApp
+python cazador.py -n "gimnasios" -c "Valencia" -l 100
+
+# Conecta tu Airtable. Valida la clave en el momento.
+python cazador.py configurar
+
+# Crea la tabla dentro de tu base
+python cazador.py airtable crear
+
+# ¿Tienes varias bases? Dile en cuál
+python cazador.py airtable crear --base appXXXXXXXXXXXX
+
+# Sube un CSV que ya tenías
+python cazador.py airtable subir resultados/barberias-getafe.csv
+
+# Qué tienes activo
+python cazador.py estado
+
+# Alguien te pidió la baja: no vuelve a salir en ninguna lista tuya
+python cazador.py excluir +34600000001 --motivo "pidió baja"
+```
+
+---
+
 ## Qué te llevas
 
-**Canal WhatsApp** — `nombre, whatsapp, whatsapp_bonito, enlace_whatsapp, confianza, email, web, telefono, categoria, rating, direccion, ciudad, nicho, fuente, mensaje`
-
-**Canal LinkedIn** — `nombre, cargo, empresa, linkedin_url, email, email_calidad, titular, web, empresa_linkedin, ciudad, antiguedad, seguidores, contactos, nicho, fuente, asunto, mensaje, sobre`
+**En el CSV y el JSON** — `nombre, whatsapp, whatsapp_bonito, enlace_whatsapp, confianza, email, web, telefono, categoria, rating, direccion, ciudad, nicho, fuente, mensaje`
 
 Las columnas que van vacías en toda la tabla no se escriben.
 
@@ -157,7 +158,7 @@ Las columnas que van vacías en toda la tabla no se escriben.
 
 ## El primer mensaje
 
-`mensaje.txt` es tu plantilla. Acepta `{nombre}`, `{ciudad}`, `{nicho}`, `{web}` y, en LinkedIn, `{cargo}` y `{empresa}`.
+`mensaje.txt` es tu plantilla. Acepta `{nombre}`, `{ciudad}`, `{nicho}` y `{web}`.
 
 ```
 Hola {nombre}, os vi entre las {nicho} de {ciudad}.
@@ -177,24 +178,8 @@ Cámbialo. En serio: la plantilla tal cual se nota a un kilómetro.
 | Google Maps, OpenStreetMap, búsqueda web | **gratis**, sin registro |
 | Airtable | **gratis** |
 | Firecrawl (opcional) | gratis, 500 páginas/mes |
-| **LinkedIn vía Apify** | **$0,014 por lead con email** |
 
-Apify regala $5 al mes: unos **357 leads con email** sin poner tarjeta.
-
-LinkedIn es lo único que cuesta dinero, y hay cuatro barreras antes de gastar un céntimo:
-
-1. El techo lo impone Apify, no nuestro código.
-2. Se comprueba tu saldo antes de lanzar nada.
-3. Tu primera búsqueda se capa a 10 personas, para que veas qué devuelve.
-4. Hay que escribir **`SI`** en mayúsculas. Y si no hay nadie en la terminal (n8n, cron), exige `--presupuesto` y falla cerrado.
-
-```bash
-# ¿Cuánto costaría? Te lo digo sin gastar nada:
-python cazador.py linkedin --cargo CEO --ciudad Madrid --presupuesto 0
-
-# Cuánto llevas gastado
-python cazador.py gasto
-```
+**Nada de esto cuesta dinero.** No hay ningún camino en el que El Cazador te cobre ni te pida una tarjeta.
 
 ---
 
@@ -203,7 +188,6 @@ python cazador.py gasto
 - Son datos de contacto **profesionales y públicos**, publicados por los propios negocios para que les escribas. Trátalos así.
 - Se respeta el `robots.txt` de la web de cada negocio.
 - **Google Maps**: se lee el mismo endpoint que usa su web. Sus condiciones no permiten el acceso automatizado; es incumplimiento contractual, no delito, y la consecuencia real de abusar es que te bloqueen la IP un rato. Volúmenes de persona, no de empresa. Si prefieres no usarlo: `-f osm`, o `CAZADOR_SIN_MAPS=1` en tu `.env`.
-- **LinkedIn son datos personales de gente identificada.** Cambia el marco: el RGPD te obliga a decirle en tu primer mensaje quién eres y de dónde sacaste su contacto. Una línea basta, y la plantilla la trae.
 - **Si alguien te pide la baja**: `python cazador.py excluir <su número>`. A partir de ahí no vuelve a salir en ningún CSV, JSON ni Airtable tuyo. **No hay ningún flag para saltarse esa lista**, y es a propósito.
 - **WhatsApp no te va a demandar, te va a banear el número.** Máximo 20-30 mensajes al día la primera semana con un número nuevo, nunca el mismo texto exacto, y sin enlaces en el primer mensaje.
 
@@ -214,7 +198,7 @@ Más detalle en [docs/09-legal.md](docs/09-legal.md).
 ## Preguntas frecuentes
 
 **¿Necesito pagar algo?**
-No. Los negocios locales con WhatsApp salen gratis y sin registrarte. Solo el canal de LinkedIn cuesta, y te avisa antes.
+No. Ni para empezar ni después.
 
 **¿Por qué de 100 negocios solo saco 30?**
 No todos publican un móvil. La tasa real ronda el 70-86% según el nicho, y verás el desglose al final de cada caza. Es mejor saber la cifra de verdad que inflarla.
@@ -226,7 +210,7 @@ Prueba con el nombre común y en plural (`peluquerías`, no `salón unisex premi
 Sí, en 26 países. Probado en España, Chile, México y Estados Unidos. `-p CL`, `-p MX`...
 
 **¿Puedo automatizarlo?**
-Sí. Todo sale también en JSON, y los códigos de salida son estables (0 ok, 1 sin resultados, 2 configuración, 3 servicio externo). En scripts, LinkedIn exige `--presupuesto`.
+Sí. Todo sale también en JSON, y los códigos de salida son estables (0 ok, 1 sin resultados, 2 configuración, 3 servicio externo).
 
 ---
 
@@ -234,10 +218,9 @@ Sí. Todo sale también en JSON, y los códigos de salida son estables (0 ok, 1 
 
 ```
 cazador/
-  fuentes/       maps.py  osm.py  web.py  serper.py  linkedin.py
+  fuentes/       maps.py  osm.py  web.py  serper.py
   rastrear.py    entra en la web del negocio a por el WhatsApp
-  airtable.py    crea las tablas y sube deduplicando
-  coste.py       lo que impide que se gaste dinero solo
+  airtable.py    crea la tabla y sube deduplicando
   exclusiones.py el opt-out, sin forma de desactivarlo
   lead.py        el contrato de datos entre capas
 ```
@@ -245,7 +228,7 @@ cazador/
 **¿Quieres añadir tu propia fuente?** Copia `cazador/fuentes/osm.py`, escribe tu `buscar()` y añade una línea en `cazador/fuentes/__init__.py`. Nada más.
 
 ```bash
-python pruebas.py      # 80 comprobaciones, sin internet y sin gastar nada
+python pruebas.py      # 58 comprobaciones, sin internet y sin gastar nada
 ```
 
 Tres dependencias: `httpx`, `beautifulsoup4`, `lxml`. Nada más, a propósito.

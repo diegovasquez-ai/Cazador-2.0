@@ -336,13 +336,6 @@ def enriquecer(negocios: list[dict], pais: Pais, concurrencia: int = 10,
     for n in negocios:
         n = dict(n)
 
-        # Los leads de LinkedIn son personas, no negocios: no tienen web propia
-        # que rastrear. Si traen la de su empresa sí entramos, por si publica
-        # un WhatsApp corporativo.
-        if n.get("tipo") == lead.PERSONA and not n.get("web"):
-            resueltos.append(n)
-            continue
-
         wa = tel.desde_enlace_wa(n.get("whatsapp_osm", ""), pais) if n.get("whatsapp_osm") else ""
         if not wa and n.get("telefono"):
             wa = tel.normalizar(n["telefono"], pais)

@@ -135,7 +135,6 @@ def _a_negocio(ficha, ciudad: str, nicho: str) -> dict | None:
     categorias = [c for c in (g(ficha, 13) or []) if isinstance(c, str)]
 
     return lead.nuevo(
-        tipo=lead.NEGOCIO,
         nombre=nombre.strip(),
         web=web,
         telefono=telefono,

@@ -4,7 +4,7 @@ Para empezar no hace falta leer nada de esto. `python cazador.py -n "barberías"
 
 | | |
 |---|---|
-| [04-airtable.md](04-airtable.md) | Conectar tu Airtable, crear las tablas, entender las columnas |
+| [04-airtable.md](04-airtable.md) | Conectar tu Airtable, crear la tabla, entender las columnas |
 | [08-errores.md](08-errores.md) | Los errores que te vas a encontrar, uno a uno |
 | [09-legal.md](09-legal.md) | Qué puedes hacer con estos datos y qué no |
 

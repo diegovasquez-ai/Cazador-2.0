@@ -4,17 +4,11 @@ No soy abogado y esto no es asesoramiento legal. Es lo que hay que saber antes d
 
 ---
 
-## Los dos canales no son lo mismo
-
-Esta es la distinción que importa y casi nadie hace:
+## De qué datos estamos hablando
 
 **El WhatsApp de una barbería es un dato de empresa.** Lo han publicado ellos, en su web y en su ficha de Google, precisamente para que les escribas. Escribirles es lo que esperan.
 
-**«Ana Martín, directora de marketing en X, ana@x.com» son datos personales de una persona identificada.** Cambia el marco entero: aquí sí aplica el RGPD con todo su peso.
-
----
-
-## Canal WhatsApp
+Eso no es un cheque en blanco: sigue siendo un contacto de una persona real que atiende ese número.
 
 - Son datos de contacto **profesionales y públicos**. Trátalos como tal: se le escribe al negocio, sobre su negocio.
 - Se respeta el `robots.txt` de la web de cada negocio al rastrearla.
@@ -39,19 +33,6 @@ Con un número nuevo:
 
 ---
 
-## Canal LinkedIn
-
-Aquí hay obligaciones concretas, y son fáciles de cumplir:
-
-- **Quién scrapea.** El Cazador no entra en LinkedIn: encarga la búsqueda a Apify, que es quien la ejecuta y quien responde de cómo obtiene los datos.
-- **Artículo 14 del RGPD.** Cuando obtienes datos de alguien sin pedírselos directamente, tienes que decírselo **en el primer contacto**: quién eres y de dónde has sacado su contacto. Una línea basta, y la plantilla de `ejemplos/mensajes/b2b-linkedin.txt` ya la trae.
-- **Base legal.** Interés legítimo para contacto profesional (art. 19 LOPDGDD en España), con la LSSI art. 21 vigilando el email comercial.
-- **Derecho de oposición.** Tiene que poder decirte que pares, y tiene que ser fácil. Otra línea al final del mensaje.
-
-Las dos líneas que cumplen ambas cosas caben en veinte palabras. No es burocracia: es la diferencia entre un email que se puede defender y uno que no.
-
----
-
 ## El opt-out no es un consejo, es un comando
 
 ```bash
@@ -68,10 +49,9 @@ La lista vive en `exclusiones.txt`, está en el `.gitignore` y es tuya: no se su
 
 ---
 
-## Resumen en cinco líneas
+## Resumen en cuatro líneas
 
-1. Negocio local = dato de empresa. Persona con nombre = dato personal, con más obligaciones.
-2. En LinkedIn, di siempre quién eres y de dónde sacaste su contacto.
+1. Es un dato de empresa, publicado para que les escribas. Escribe como quien contacta a un negocio.
+2. Di en el primer mensaje quién eres. Una línea basta.
 3. Si alguien te pide la baja: `cazador excluir`, y se acabó.
-4. Volúmenes de persona. Pocos y buenos.
-5. Si dudas de si un mensaje está bien, es que no lo está.
+4. Volúmenes de persona. Pocos y buenos. Si dudas de si un mensaje está bien, es que no lo está.
