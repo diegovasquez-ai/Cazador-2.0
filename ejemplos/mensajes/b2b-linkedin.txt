@@ -1,0 +1,22 @@
+# Plantilla para el canal LinkedIn (email en frío, B2B).
+# Las líneas que empiezan por # son notas para ti, no salen en el mensaje.
+#
+# Campos: {nombre} {cargo} {empresa} {ciudad} {nicho} {web}
+#
+# Las DOS ÚLTIMAS LÍNEAS no son opcionales: son el artículo 14 del RGPD
+# (decirle de dónde has sacado su contacto) y su derecho de oposición,
+# resueltos en veinte palabras. No las quites.
+
+Hola {nombre},
+
+Te escribo porque llevas {cargo} en {empresa} y trabajo con {nicho}.
+
+[Aquí UNA frase concreta sobre su empresa. Si no la escribes, no mandes el correo.]
+
+¿Te encaja una llamada de 15 minutos la semana que viene?
+
+Un saludo,
+[tu nombre] · [tu empresa] · [tu web]
+
+Te escribo a tu email profesional, que localicé en fuentes públicas de perfiles
+profesionales. Respóndeme "baja" y no vuelvo a escribirte.

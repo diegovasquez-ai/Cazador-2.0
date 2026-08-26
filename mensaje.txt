@@ -1,0 +1,8 @@
+# Este es tu primer mensaje de WhatsApp. Edítalo y ponlo con tus palabras.
+# Las líneas que empiezan por # son notas para ti: no se envían.
+# Puedes usar {nombre}, {ciudad}, {nicho} y {web}.
+# Se manda tal cual lo escribas, así que léelo una vez antes de salir a cazar.
+
+Hola {nombre}, ¿qué tal? Os vi entre los {nicho} de {ciudad}.
+
+Ayudo a negocios como el vuestro a no perder clientes por mensajes que se quedan sin responder. ¿Os cuento en 2 minutos cómo?

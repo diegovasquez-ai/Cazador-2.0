@@ -1,0 +1,9 @@
+# Plantilla WhatsApp para barberías. Campos: {nombre} {ciudad} {nicho} {web}
+# Cámbiala. La plantilla tal cual se nota a un kilómetro.
+
+Hola {nombre}, os vi entre las {nicho} de {ciudad}.
+
+[Una frase sobre algo concreto de su web o su Maps: las reseñas, un servicio,
+el barrio. Diez segundos mirando su web valen más que el mensaje entero.]
+
+¿Os llegan muchas citas por WhatsApp o casi todo por teléfono?

@@ -1,0 +1,31 @@
+# Resultados de tus cacerías: son datos de contacto de gente real.
+resultados/
+*.csv
+*.json
+!ejemplos/*.csv
+!ejemplos/*.json
+!pruebas_datos.py
+!.devcontainer/*.json
+
+# Tus claves. Nunca, jamás, se suben.
+.env
+.env.local
+
+# Quién te pidió la baja. Es tuyo y es personal.
+exclusiones.txt
+
+# Lo que llevas gastado en Apify.
+gastos.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+
+# Sistema
+.DS_Store
+Thumbs.db

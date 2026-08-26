@@ -1,0 +1,3 @@
+nombre,cargo,empresa,linkedin_url,email,email_calidad,titular,web,empresa_linkedin,ciudad,antiguedad,seguidores,contactos,nicho,fuente
+Nombre Apellido,Director General,Inmobiliaria Ejemplo,https://www.linkedin.com/in/ejemplo,nombre@ejemplo.es,valid,Directivo inmobiliario,https://ejemplo.es,https://www.linkedin.com/company/ejemplo,"Madrid, Spain",2 yrs,4653,4559,inmobiliaria,linkedin
+Otra Persona,CEO & Founder,Otra Inmobiliaria,https://www.linkedin.com/in/ejemplo2,otra@ejemplo2.com,risky,Fundadora,https://ejemplo2.com,,"Barcelona, Spain",5 mos,1200,900,inmobiliaria,linkedin

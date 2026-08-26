@@ -1,0 +1,3 @@
+nombre,whatsapp,whatsapp_bonito,enlace_whatsapp,confianza,email,web,telefono,categoria,rating,direccion,ciudad,nicho,fuente,mensaje
+Barbería de Prueba,+34600000001,+34 600 00 00 01,https://wa.me/34600000001?text=Hola,alta,hola@ejemplo.es,https://ejemplo.es,+34900000002,"Barbería, Peluquería",4.9,"C. Falsa 1, Madrid",Madrid,barberías,google_maps,"Hola Barbería de Prueba, os vi entre las barberías de Madrid."
+Cortes Ejemplo,+34600111222,+34 600 11 12 22,https://wa.me/34600111222?text=Hola,media,,https://cortes-ejemplo.es,,Barbería,4.5,"Av. Inventada 2, Madrid",Madrid,barberías,google_maps,"Hola Cortes Ejemplo, os vi entre las barberías de Madrid."
